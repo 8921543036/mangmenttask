@@ -1,82 +1,70 @@
 import React from 'react';
-import { FiEdit2, FiTrash2, FiClock, FiCheckCircle } from 'react-icons/fi';
+import { useNavigate } from 'react-router-dom';
+import { FiEdit2, FiTrash2, FiClock } from 'react-icons/fi';
+import './TaskCard.css';
 
-const TaskCard = ({ task, onEdit, onDelete, onStatusChange }) => {
-  const isDone = task.status === 'Done';
-
-  const handleStatusToggle = () => {
-    const nextStatus = task.status === 'Todo' ? 'In Progress' : task.status === 'In Progress' ? 'Done' : 'Todo';
-    onStatusChange(task.id, nextStatus);
+const TaskCard = ({ task, onEdit, onDelete }) => {
+  const navigate = useNavigate();
+  
+  const formatDate = (timestamp) => {
+    if (!timestamp) return 'No date';
+    const date = new Date(timestamp);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  const statusColorMap = {
-    'Todo': 'status-todo',
-    'In Progress': 'status-inprogress',
-    'Done': 'status-done',
+  const calculateRemainingDays = (dueDate) => {
+    if (!dueDate) return null;
+    const today = new Date();
+    const target = new Date(dueDate);
+    const diff = target - today;
+    const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+    return days > 0 ? `${days} days left` : days === 0 ? 'Due today' : 'Overdue';
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'Done': return 'var(--success)';
+      case 'In Progress': return 'var(--warning)';
+      default: return 'var(--primary-soft)';
+    }
   };
 
   return (
-    <div style={{
-      background: 'var(--surface)',
-      borderRadius: '1rem',
-      padding: '1.5rem',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '1rem',
-      border: '1px solid rgba(255,255,255,0.05)',
-      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-      transition: 'transform 0.2s, box-shadow 0.2s',
-      opacity: isDone ? 0.7 : 1,
-    }}
-    onMouseOver={(e) => {
-      e.currentTarget.style.transform = 'translateY(-2px)';
-      e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.2)';
-    }}
-    onMouseOut={(e) => {
-      e.currentTarget.style.transform = 'translateY(0)';
-      e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)';
-    }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <h3 style={{ fontSize: '1.125rem', fontWeight: '600', textDecoration: isDone ? 'line-through' : 'none' }}>
-          {task.title}
-        </h3>
-        <span className={`status-badge ${statusColorMap[task.status] || 'status-todo'}`}>
-          {task.status}
-        </span>
-      </div>
-      
-      <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', flex: 1, lineHeight: '1.5' }}>
-        {task.description || 'No description provided.'}
-      </p>
-      
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--text-muted)', fontSize: '0.75rem' }}>
-          <FiClock />
-          <span>{task.createdAt?.toMillis ? new Date(task.createdAt.toMillis()).toLocaleDateString() : 'Just now'}</span>
+    <div className="task-card card" onClick={() => navigate(`/task/${task.id}`)} style={{ cursor: 'pointer' }}>
+      <div className="task-card-header">
+        <span className="task-date">{formatDate(task.dueDate || task.createdAt)}</span>
+        <div className="task-actions" onClick={(e) => e.stopPropagation()}>
+          <button onClick={() => onEdit(task)} className="action-btn edit"><FiEdit2 /></button>
+          <button onClick={() => onDelete(task.id)} className="action-btn delete"><FiTrash2 /></button>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button 
-            onClick={handleStatusToggle} 
-            title="Toggle Status"
-            style={{ color: isDone ? 'var(--success)' : 'var(--text-muted)', padding: '0.25rem' }}
-          >
-            <FiCheckCircle size={18} />
-          </button>
-          <button 
-            onClick={() => onEdit(task)} 
-            title="Edit Task"
-            style={{ color: 'var(--primary)', padding: '0.25rem' }}
-          >
-            <FiEdit2 size={18} />
-          </button>
-          <button 
-            onClick={() => onDelete(task.id)} 
-            title="Delete Task"
-            style={{ color: 'var(--danger)', padding: '0.25rem' }}
-          >
-            <FiTrash2 size={18} />
-          </button>
+      </div>
+
+      <h3 className="task-title">{task.title}</h3>
+      <p className="task-desc">{task.description || 'Designing for mobile app...'}</p>
+
+      <div className="task-progress-section">
+        <div className="progress-label">
+          <span>Progress</span>
+          <span>{task.progress || 0}%</span>
+        </div>
+        <div className="progress-bar-bg">
+          <div 
+            className="progress-bar-fill" 
+            style={{ 
+              width: `${task.progress || 0}%`,
+              background: getStatusColor(task.status)
+            }}
+          />
+        </div>
+      </div>
+
+      <div className="task-card-footer">
+        <div className="task-meta">
+          <FiClock />
+          <span>{calculateRemainingDays(task.dueDate) || 'No deadline'}</span>
+        </div>
+        <div className="status-indicator" style={{ background: getStatusColor(task.status) }}>
+          {task.status}
         </div>
       </div>
     </div>

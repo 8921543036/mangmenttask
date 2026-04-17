@@ -1,18 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchTasks, deleteTask, updateTask } from '../redux/slices/taskSlice';
+import { useNavigate } from 'react-router-dom';
+import { fetchTasks, deleteTask } from '../redux/slices/taskSlice';
 import DashboardLayout from '../components/templates/DashboardLayout';
-import TaskList from '../components/organisms/TaskList';
-import TaskForm from '../components/organisms/TaskForm';
+import TaskCard from '../components/molecules/TaskCard';
 import { toast } from 'react-toastify';
-import Button from '../components/atoms/Button';
+import { FiSearch, FiPlus } from 'react-icons/fi';
+import './Dashboard.css';
 
 const Dashboard = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
   const { items, status } = useSelector((state) => state.tasks);
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState(null);
 
   useEffect(() => {
     if (user?.uid) {
@@ -25,54 +25,67 @@ const Dashboard = () => {
       const res = await dispatch(deleteTask(id));
       if (deleteTask.fulfilled.match(res)) {
         toast.success('Task deleted');
-      } else {
-        toast.error('Failed to delete task');
       }
     }
   };
 
   const handleEdit = (task) => {
-    setEditingTask(task);
-    setIsFormOpen(true);
+    navigate(`/task/edit/${task.id}`);
   };
 
-  const handleStatusChange = async (id, newStatus) => {
-    await dispatch(updateTask({ id, updates: { status: newStatus } }));
-    toast.success('Status updated');
-  };
-
-  const openNewForm = () => {
-    setEditingTask(null);
-    setIsFormOpen(true);
+  const handleAddNew = () => {
+    navigate('/task/new');
   };
 
   return (
     <DashboardLayout>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>Your Tasks</h1>
-          <p style={{ color: 'var(--text-muted)' }}>Manage your day effectively.</p>
+      <header className="welcome-header">
+        <h1>Hi, {user?.displayName || user?.email?.split('@')[0] || 'User'}</h1>
+        <p>Let's finish your task today!</p>
+      </header>
+
+      <section className="today-task-hero">
+        <div className="hero-content">
+          <h2>Today Task</h2>
+          <p>Check your daily tasks and schedules</p>
+          <button className="btn btn-primary" onClick={handleAddNew}>
+            Add New Task
+          </button>
         </div>
-        <Button onClick={openNewForm} style={{ width: 'auto' }}>+ New Task</Button>
-      </div>
+        <div className="hero-illustration">
+          <div className="illustration-placeholder">🚀</div>
+        </div>
+      </section>
 
-      {status === 'loading' ? (
-        <div style={{ textAlign: 'center', padding: '3rem' }}>Loading tasks...</div>
-      ) : (
-        <TaskList 
-          tasks={items} 
-          onEdit={handleEdit} 
-          onDelete={handleDelete} 
-          onStatusChange={handleStatusChange} 
-        />
-      )}
+      <section className="task-list-section">
+        <div className="section-header">
+          <h3>Tasks Progress</h3>
+          <div style={{ display: 'flex', gap: '1rem' }}>
+            <div className="search-bar">
+              <FiSearch />
+              <input type="text" placeholder="Search tasks..." />
+            </div>
+            <button className="btn btn-primary" onClick={handleAddNew}>
+              <FiPlus /> Add Task
+            </button>
+          </div>
+        </div>
 
-      {isFormOpen && (
-        <TaskForm 
-          task={editingTask} 
-          onClose={() => setIsFormOpen(false)} 
-        />
-      )}
+        {status === 'loading' ? (
+          <div className="loading-spinner">Loading tasks...</div>
+        ) : (
+          <div className="tasks-grid">
+            {items.map((task) => (
+              <TaskCard 
+                key={task.id} 
+                task={task} 
+                onEdit={handleEdit} 
+                onDelete={handleDelete} 
+              />
+            ))}
+          </div>
+        )}
+      </section>
     </DashboardLayout>
   );
 };
