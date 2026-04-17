@@ -1,3 +1,9 @@
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+}
+
 .mobile-header {
   display: none;
   align-items: center;
@@ -14,9 +20,9 @@
   background: transparent;
   border: none;
   font-size: 1.5rem;
-  display: flex;
-  cursor: pointer;
   color: var(--text-main);
+  cursor: pointer;
+  display: flex;
 }
 
 .mobile-logo {
@@ -25,8 +31,22 @@
   color: var(--primary);
 }
 
+.main-content {
+  padding: 2rem;
+  background: var(--bg-main);
+  overflow-y: auto;
+}
+
 @media (max-width: 768px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
   .mobile-header {
     display: flex;
+  }
+
+  .main-content {
+    padding: 1.5rem 1rem;
   }
 }
