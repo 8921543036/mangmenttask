@@ -13,12 +13,18 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
   const { items, status } = useSelector((state) => state.tasks);
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     if (user?.uid) {
       dispatch(fetchTasks(user.uid));
     }
   }, [dispatch, user]);
+
+  const filteredTasks = items.filter(task => 
+    task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (task.description && task.description.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
 
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this task?')) {
@@ -63,7 +69,12 @@ const Dashboard = () => {
           <div style={{ display: 'flex', gap: '1rem' }}>
             <div className="search-bar">
               <FiSearch />
-              <input type="text" placeholder="Search tasks..." />
+              <input 
+                type="text" 
+                placeholder="Search tasks..." 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
             <button className="btn btn-primary" onClick={handleAddNew}>
               <FiPlus /> Add Task
@@ -75,14 +86,18 @@ const Dashboard = () => {
           <div className="loading-spinner">Loading tasks...</div>
         ) : (
           <div className="tasks-grid">
-            {items.map((task) => (
-              <TaskCard 
-                key={task.id} 
-                task={task} 
-                onEdit={handleEdit} 
-                onDelete={handleDelete} 
-              />
-            ))}
+            {filteredTasks.length > 0 ? (
+              filteredTasks.map((task) => (
+                <TaskCard 
+                  key={task.id} 
+                  task={task} 
+                  onEdit={handleEdit} 
+                  onDelete={handleDelete} 
+                />
+              ))
+            ) : (
+              <div className="empty-search">No tasks found matching "{searchTerm}"</div>
+            )}
           </div>
         )}
       </section>
